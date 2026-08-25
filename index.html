@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student's Clock</title>
+    <style>
+        /* BASE STYLES */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            color: white;
+            overflow-x: hidden;
+            transition: background 0.5s ease;
+            /* Added padding to prevent clock content from being hidden behind the ad */
+            padding-bottom: 60px; 
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 30px;
+            background: rgba(0, 0, 0, 0.2);
+            position: relative;
+            z-index: 10;
+        }
+
+        .branding {
+            font-size: 24px;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: 2px solid white;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 40px 20px;
+        }
+
+        .clock-container {
+            text-align: center;
+            animation: fadeIn 1s ease-in;
+            padding: 20px;
+            border-radius: 15px;
+            background: rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(5px);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .time {
+            font-size: 120px;
+            font-weight: 700;
+            text-shadow: 4px 4px 8px rgba(0, 0, 0, 0.3);
+            margin-bottom: 20px;
+            letter-spacing: 4px;
+            transition: color 0.3s ease;
+        }
+
+        .date {
+            font-size: 36px;
+            font-weight: 400;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+            margin-bottom: 10px;
+            transition: color 0.3s ease;
+        }
+
+        .timezone {
+            font-size: 20px;
+            opacity: 0.8;
+            margin-top: 10px;
+            transition: color 0.3s ease;
+        }
+
+        /* --- AD CONTAINER STYLE --- */
+        .bottom-ad-container {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 55px;
+            background: rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+        }
+
+        /* SETTINGS PANEL STYLES */
+        .settings-panel {
+            position: fixed;
+            top: 0;
+            right: -400px;
+            width: 400px;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.95);
+            padding: 30px;
+            transition: right 0.3s ease;
+            overflow-y: auto;
+            z-index: 1000;
+            box-shadow: -5px 0 15px rgba(0, 0, 0, 0.5);
+        }
+
+        .settings-panel.active {
+            right: 0;
+        }
+
+        .settings-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .settings-title {
+            font-size: 28px;
+            font-weight: 600;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 32px;
+            cursor: pointer;
+            padding: 0;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            transition: background 0.2s;
+        }
+
+        .close-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .setting-group {
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px dashed rgba(255, 255, 255, 0.1);
+        }
+        
+        .setting-group:last-child {
+             border-bottom: none;
+        }
+
+        .setting-label {
+            display: block;
+            margin-bottom: 10px;
+            font-size: 16px;
+            font-weight: 500;
+        }
+
+        .setting-options {
+            display: flex;
+            gap: 10px;
+        }
+
+        .option-btn {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+        }
+
+        .option-btn.active {
+            background: #ffffff;
+            border-color: #ffffff;
+            color: #000000;
+            font-weight: bold;
+        }
+
+        .option-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: white;
+        }
+
+        .status-indicator {
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            margin-top: 20px;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        .status-indicator.active {
+            background: rgba(76, 175, 80, 0.3);
+            color: #aaffaa;
+            font-weight: 500;
+        }
+
+        .color-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        .color-option {
+            width: 100%;
+            aspect-ratio: 1;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .color-option:hover {
+            transform: scale(1.1);
+            border-color: white;
+        }
+
+        .color-option.active {
+            border-color: white;
+            border-width: 4px;
+        }
+
+        .color-option.active::after {
+            content: '✓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 24px;
+            color: rgba(255, 255, 255, 0.8);
+            font-weight: bold;
+            text-shadow: 0 0 5px rgba(0,0,0,0.5);
+        }
+
+        .image-upload-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .upload-btn {
+            padding: 12px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        .upload-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: white;
+        }
+
+        #imageFileInput {
+            display: none;
+        }
+
+        .remove-image-btn {
+            padding: 10px;
+            border: 2px solid rgba(255, 100, 100, 0.5);
+            background: rgba(255, 100, 100, 0.2);
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+        }
+
+        .remove-image-btn:hover:not(:disabled) {
+            background: rgba(255, 100, 100, 0.4);
+            border-color: rgba(255, 100, 100, 0.8);
+        }
+
+        .remove-image-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .image-preview {
+            width: 100%;
+            height: 100px;
+            border-radius: 6px;
+            background-size: cover;
+            background-position: center;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            display: none;
+            background-repeat: no-repeat;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
+        }
+
+        .image-preview.active {
+            display: block;
+        }
+
+        .text-color-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .text-color-option {
+            width: 100%;
+            height: 50px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .text-color-option:hover {
+            transform: scale(1.05);
+            border-color: white;
+        }
+
+        .text-color-option.active {
+            border-color: white;
+            border-width: 4px;
+        }
+
+        .text-color-option.active::after {
+            content: '✓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 24px;
+            font-weight: bold;
+            line-height: 1;
+        }
+
+        /* --- MOBILE/TABLET OPTIMIZATION --- */
+
+        /* Tablet (max-width: 768px) */
+        @media (max-width: 768px) {
+            .header {
+                padding: 15px 20px;
+            }
+            .time {
+                font-size: 80px;
+            }
+
+            .date {
+                font-size: 28px;
+            }
+
+            .branding {
+                font-size: 22px;
+            }
+
+            .settings-panel {
+                width: 100%;
+                right: -100%;
+                padding: 20px;
+            }
+
+            .color-grid {
+                grid-template-columns: repeat(6, 1fr);
+            }
+        }
+
+        /* Phone (max-width: 480px) */
+        @media (max-width: 480px) {
+            .time {
+                font-size: 60px;
+                letter-spacing: 2px;
+                margin-bottom: 15px;
+            }
+
+            .date {
+                font-size: 20px;
+            }
+
+            .timezone {
+                font-size: 16px;
+            }
+
+            .branding {
+                font-size: 18px;
+            }
+
+            .btn {
+                padding: 8px 12px;
+                font-size: 14px;
+            }
+
+            .controls {
+                gap: 8px;
+            }
+            
+            .color-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+
+            .text-color-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="branding">Student's Clock</div>
+        <div class="controls">
+            <button class="btn" id="settingsBtn">Settings</button>
+            <button class="btn" id="exitBtn">Exit</button>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="clock-container">
+            <div class="time" id="timeDisplay">00:00:00</div>
+            <div class="date" id="dateDisplay">Loading...</div>
+            <div class="timezone" id="timezoneDisplay"></div>
+        </div>
+    </div>
+
+    <div class="settings-panel" id="settingsPanel">
+        <div class="settings-header">
+            <div class="settings-title">Settings</div>
+            <button class="close-btn" id="closeSettingsBtn">&times;</button>
+        </div>
+
+        <div class="setting-group">
+            <label class="setting-label">Time Format</label>
+            <div class="setting-options">
+                <button class="option-btn" data-setting="timeFormat" data-value="12">12 Hour</button>
+                <button class="option-btn" data-setting="timeFormat" data-value="24">24 Hour</button>
+            </div>
+        </div>
+
+        <div class="setting-group">
+            <label class="setting-label">Date Format</label>
+            <div class="setting-options">
+                <button class="option-btn" data-setting="dateFormat" data-value="long">Long</button>
+                <button class="option-btn" data-setting="dateFormat" data-value="short">Short</button>
+            </div>
+        </div>
+
+        <div class="setting-group">
+            <label class="setting-label">Show Seconds</label>
+            <div class="setting-options">
+                <button class="option-btn" data-setting="showSeconds" data-value="true">Yes</button>
+                <button class="option-btn" data-setting="showSeconds" data-value="false">No</button>
+            </div>
+        </div>
+
+        <div class="setting-group">
+            <label class="setting-label">Date & Time Color</label>
+            <div class="text-color-grid" id="textColorGrid"></div>
+        </div>
+
+        <div class="setting-group">
+            <label class="setting-label">Background Color</label>
+            <div class="color-grid" id="colorGrid"></div>
+        </div>
+
+        <div class="setting-group">
+            <label class="setting-label">Background Image</label>
+            <div class="image-upload-container">
+                <div class="image-preview" id="imagePreview"></div>
+                <input type="file" id="imageFileInput" accept="image/*">
+                <label for="imageFileInput" class="upload-btn">Upload Custom Image</label>
+                <button class="remove-image-btn" id="removeImageBtn" disabled>Remove Background Image</button>
+            </div>
+        </div>
+
+        <div class="status-indicator" id="wakeLockStatus">
+            Screen Wake Lock: Checking...
+        </div>
+    </div>
+
+    <div class="bottom-ad-container">
+        <script type="text/javascript">
+            atOptions = {
+                'key' : '39096c40495c30fd9e0c81ba3e223a48',
+                'format' : 'iframe',
+                'height' : 50,
+                'width' : 320,
+                'params' : {}
+            };
+        </script>
+        <script type="text/javascript" src="//www.highperformanceformat.com/39096c40495c30fd9e0c81ba3e223a48/invoke.js"></script>
+    </div>
+
+    <script>
+        // [JavaScript remains unchanged]
+        let wakeLock = null;
+        let wakeLockEnabled = true;
+        let settings = {
+            timeFormat: '12',
+            dateFormat: 'long',
+            showSeconds: true,
+            backgroundColor: 0,
+            backgroundImage: null,
+            textColor: 1
+        };
+
+        const DEFAULT_LIGHT_BLUE = 'linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%)';
+
+        const backgroundColors = [
+            { name: 'Purple Blue', gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' },
+            { name: 'Peach', gradient: 'linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%)' },
+            { name: 'Sky Blue', gradient: DEFAULT_LIGHT_BLUE },
+            { name: 'Mint', gradient: 'linear-gradient(135deg, #d4fc79 0%, #96e6a1 100%)' },
+            { name: 'Pink Rose', gradient: 'linear-gradient(135deg, #fbc2eb 0%, #a6c1ee 100%)' },
+            { name: 'Sunset', gradient: 'linear-gradient(135deg, #ffd89b 0%, #19547b 100%)' },
+            { name: 'Lavender', gradient: 'linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%)' },
+            { name: 'Coral', gradient: 'linear-gradient(135deg, #ffa585 0%, #ffeda0 100%)' },
+            { name: 'Ocean', gradient: 'linear-gradient(135deg, #89f7fe 0%, #66a6ff 100%)' },
+            { name: 'Sunrise', gradient: 'linear-gradient(135deg, #fddb92 0%, #d1fdff 100%)' },
+            { name: 'Berry', gradient: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)' },
+            { name: 'Aqua', gradient: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)' }
+        ];
+
+        const textColors = [
+            { name: 'Black', color: '#000000', checkColor: '#ffffff' },
+            { name: 'White', color: '#ffffff', checkColor: '#000000' },
+            { name: 'Red', color: '#ff0000', checkColor: '#ffffff' },
+            { name: 'Orange', color: '#ff8800', checkColor: '#000000' },
+            { name: 'Dark Blue', color: '#003366', checkColor: '#ffffff' },
+            { name: 'Dark Green', color: '#006400', checkColor: '#ffffff' }
+        ];
+
+        const timeDisplay = document.getElementById('timeDisplay');
+        const dateDisplay = document.getElementById('dateDisplay');
+        const timezoneDisplay = document.getElementById('timezoneDisplay');
+        const settingsBtn = document.getElementById('settingsBtn');
+        const exitBtn = document.getElementById('exitBtn');
+        const settingsPanel = document.getElementById('settingsPanel');
+        const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+        const wakeLockStatus = document.getElementById('wakeLockStatus');
+        const colorGrid = document.getElementById('colorGrid');
+        const textColorGrid = document.getElementById('textColorGrid');
+        const imageFileInput = document.getElementById('imageFileInput');
+        const imagePreview = document.getElementById('imagePreview');
+        const removeImageBtn = document.getElementById('removeImageBtn');
+
+        function loadSettings() {
+            const saved = localStorage.getItem('clockSettings');
+            if (saved) {
+                try {
+                    settings = JSON.parse(saved);
+                    settings.backgroundColor = parseInt(settings.backgroundColor) || 0;
+                    const parsedTextColor = parseInt(settings.textColor);
+                    settings.textColor = isNaN(parsedTextColor) ? 1 : parsedTextColor;
+                    settings.showSeconds = settings.showSeconds === 'true' || settings.showSeconds === true;
+                } catch (e) {
+                    console.error("Error parsing saved settings, using defaults.", e);
+                }
+            }
+            updateSettingButtons();
+            updateColorPaletteActive();
+            updateTextColorPaletteActive();
+            updateBackgroundColor();
+            updateTextColor();
+            updateImagePreview();
+        }
+
+        function saveSettings() {
+            try {
+                if (settings.backgroundImage && settings.backgroundImage.length > 5 * 1024 * 1024) {
+                    throw new Error('Image too large to save.');
+                }
+                localStorage.setItem('clockSettings', JSON.stringify(settings));
+            } catch (e) {
+                if (e.name === 'QuotaExceededError' || e.message.includes('Image too large')) {
+                    alert('Custom image is too large to save in your browser. It will be removed.');
+                    settings.backgroundImage = null;
+                    updateBackgroundColor();
+                    updateImagePreview();
+                    localStorage.removeItem('clockSettings');
+                    localStorage.setItem('clockSettings', JSON.stringify(settings));
+                } else {
+                    console.error('Error saving settings:', e);
+                }
+            }
+        }
+
+        function updateSettingButtons() {
+            document.querySelectorAll('.option-btn').forEach(btn => {
+                const setting = btn.dataset.setting;
+                const value = btn.dataset.value;
+                const settingValue = settings[setting].toString();
+                
+                if (settingValue === value) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+        }
+
+        function createColorPalette() {
+            colorGrid.innerHTML = '';
+            backgroundColors.forEach((color, index) => {
+                const colorOption = document.createElement('div');
+                colorOption.className = 'color-option';
+                colorOption.style.background = color.gradient;
+                colorOption.title = color.name;
+                colorOption.dataset.colorIndex = index;
+                
+                colorOption.addEventListener('click', () => {
+                    document.querySelectorAll('.color-option').forEach(opt => opt.classList.remove('active'));
+                    colorOption.classList.add('active');
+                    settings.backgroundColor = index;
+                    settings.backgroundImage = null;
+                    imageFileInput.value = '';
+                    saveSettings();
+                    updateBackgroundColor();
+                    updateImagePreview();
+                });
+                
+                colorGrid.appendChild(colorOption);
+            });
+        }
+
+        function updateColorPaletteActive() {
+            document.querySelectorAll('.color-option').forEach((option, index) => {
+                option.classList.toggle('active', index === settings.backgroundColor && !settings.backgroundImage);
+            });
+        }
+
+        function updateBackgroundColor() {
+            if (settings.backgroundImage) {
+                document.body.style.background = `linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url(${settings.backgroundImage})`;
+                document.body.style.backgroundSize = 'cover';
+                document.body.style.backgroundPosition = 'center';
+                document.body.style.backgroundAttachment = 'fixed';
+            } else if (settings.backgroundColor >= 0 && settings.backgroundColor < backgroundColors.length) {
+                document.body.style.background = backgroundColors[settings.backgroundColor].gradient;
+                document.body.style.backgroundSize = '';
+                document.body.style.backgroundPosition = '';
+                document.body.style.backgroundAttachment = '';
+            } else {
+                settings.backgroundColor = 0;
+                document.body.style.background = backgroundColors[0].gradient;
+            }
+        }
+
+        function updateImagePreview() {
+            if (settings.backgroundImage) {
+                imagePreview.style.backgroundImage = `url(${settings.backgroundImage})`;
+                imagePreview.classList.add('active');
+                removeImageBtn.disabled = false;
+            } else {
+                imagePreview.style.backgroundImage = '';
+                imagePreview.classList.remove('active');
+                removeImageBtn.disabled = true;
+            }
+        }
+
+        function createTextColorPalette() {
+            textColorGrid.innerHTML = '';
+            textColors.forEach((color, index) => {
+                const colorOption = document.createElement('div');
+                colorOption.className = 'text-color-option';
+                colorOption.style.backgroundColor = color.color;
+                colorOption.title = color.name;
+                colorOption.dataset.colorIndex = index;
+                
+                const style = document.createElement('style');
+                style.textContent = `.text-color-option[data-color-index="${index}"].active::after { color: ${color.checkColor}; }`;
+                document.head.appendChild(style);
+                
+                colorOption.addEventListener('click', () => {
+                    document.querySelectorAll('.text-color-option').forEach(opt => opt.classList.remove('active'));
+                    colorOption.classList.add('active');
+                    settings.textColor = index;
+                    saveSettings();
+                    updateTextColor();
+                });
+                
+                textColorGrid.appendChild(colorOption);
+            });
+        }
+
+        function updateTextColorPaletteActive() {
+            document.querySelectorAll('.text-color-option').forEach((option, index) => {
+                option.classList.toggle('active', index === settings.textColor);
+            });
+        }
+
+        function updateTextColor() {
+            if (settings.textColor >= 0 && settings.textColor < textColors.length) {
+                const selectedColor = textColors[settings.textColor].color;
+                timeDisplay.style.color = selectedColor;
+                dateDisplay.style.color = selectedColor;
+                timezoneDisplay.style.color = selectedColor;
+            } else {
+                settings.textColor = 1;
+                updateTextColor();
+            }
+        }
+
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (!file.type.startsWith('image/')) {
+                alert('Please select a valid image file.');
+                imageFileInput.value = '';
+                return;
+            }
+
+            const maxSize = 5 * 1024 * 1024;
+            if (file.size > maxSize) {
+                alert('Image file is too large. Please select an image under 5 MB.');
+                imageFileInput.value = '';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                settings.backgroundImage = e.target.result;
+                settings.backgroundColor = -1;
+                saveSettings();
+                updateBackgroundColor();
+                updateImagePreview();
+                updateColorPaletteActive();
+            };
+            reader.onerror = function() {
+                alert('Error reading image file. Please try again.');
+                imageFileInput.value = '';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removeBackgroundImage() {
+            settings.backgroundImage = null;
+            settings.backgroundColor = 0;
+            imageFileInput.value = '';
+            saveSettings();
+            updateBackgroundColor();
+            updateImagePreview();
+            updateColorPaletteActive();
+        }
+
+        async function requestWakeLock() {
+            if (!wakeLockEnabled || !('wakeLock' in navigator)) {
+                wakeLockStatus.textContent = 'Screen Wake Lock: Not Supported/Disabled';
+                return;
+            }
+            
+            try {
+                if (wakeLock !== null) return;
+                
+                wakeLock = await navigator.wakeLock.request('screen');
+                wakeLockStatus.textContent = 'Screen Wake Lock: Active ✓';
+                wakeLockStatus.classList.add('active');
+                
+                wakeLock.addEventListener('release', async () => {
+                    console.log('Wake lock was released');
+                    wakeLock = null;
+                    if (wakeLockEnabled && document.visibilityState === 'visible') {
+                        wakeLockStatus.textContent = 'Screen Wake Lock: Reactivating...';
+                        setTimeout(async () => { await requestWakeLock(); }, 100);
+                    } else {
+                        wakeLockStatus.textContent = 'Screen Wake Lock: Released';
+                        wakeLockStatus.classList.remove('active');
+                    }
+                });
+            } catch (err) {
+                console.error('Wake lock error:', err);
+                wakeLockStatus.textContent = 'Screen Wake Lock: Error';
+                wakeLockStatus.classList.remove('active');
+                wakeLock = null;
+            }
+        }
+
+        async function releaseWakeLock() {
+            wakeLockEnabled = false;
+            if (wakeLock !== null) {
+                try {
+                    await wakeLock.release();
+                    wakeLock = null;
+                } catch (err) {
+                    console.error('Error releasing wake lock:', err);
+                }
+            }
+        }
+
+        function updateClock() {
+            const now = new Date();
+            
+            const timeOptions = {
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: settings.timeFormat === '12'
+            };
+
+            if (settings.showSeconds) {
+                timeOptions.second = '2-digit';
+            }
+
+            const timeFormatter = new Intl.DateTimeFormat('default', timeOptions);
+            timeDisplay.textContent = timeFormatter.format(now);
+
+            const dateOptions = settings.dateFormat === 'long' 
+                ? { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }
+                : { year: 'numeric', month: '2-digit', day: '2-digit' };
+
+            const dateFormatter = new Intl.DateTimeFormat('default', dateOptions);
+            dateDisplay.textContent = dateFormatter.format(now);
+
+            const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+            timezoneDisplay.textContent = timezone;
+        }
+
+        settingsBtn.addEventListener('click', () => {
+            settingsPanel.classList.add('active');
+        });
+
+        closeSettingsBtn.addEventListener('click', () => {
+            settingsPanel.classList.remove('active');
+        });
+
+        exitBtn.addEventListener('click', async () => {
+            await releaseWakeLock();
+            if (confirm('Exit Student\'s Clock? Screen will return to normal sleep settings.')) {
+                window.close();
+            } else {
+                wakeLockEnabled = true;
+                await requestWakeLock();
+            }
+        });
+
+        document.querySelectorAll('.option-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const target = e.currentTarget;
+                const setting = target.dataset.setting;
+                const value = target.dataset.value;
+                
+                settings[setting] = value === 'true' ? true : value === 'false' ? false : value;
+                
+                document.querySelectorAll(`[data-setting="${setting}"]`).forEach(b => {
+                    b.classList.remove('active');
+                });
+                target.classList.add('active');
+                
+                saveSettings();
+                updateClock();
+            });
+        });
+
+        document.addEventListener('visibilitychange', async () => {
+            if (document.visibilityState === 'visible') {
+                wakeLockEnabled = true;
+                await requestWakeLock();
+            } else {
+                await releaseWakeLock();
+            }
+        });
+
+        setInterval(async () => {
+            if (wakeLockEnabled && wakeLock === null && document.visibilityState === 'visible') {
+                await requestWakeLock();
+            }
+        }, 5000);
+
+        imageFileInput.addEventListener('change', handleImageUpload);
+        removeImageBtn.addEventListener('click', removeBackgroundImage);
+
+        createColorPalette();
+        createTextColorPalette();
+        loadSettings();
+        requestWakeLock();
+        updateClock();
+        setInterval(updateClock, 1000);
+    </script>
+</body>
+</html>
